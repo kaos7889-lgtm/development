@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # 추천 플러그인을 사용자 범위(user)로 설치해 모든 프로젝트에서 쓰게 한다.
 # 이미 설치된 것은 그대로 두고, 실패한 항목은 끝에 모아 보여 준다.
-# 사용법: ./setup-plugins.sh
+# 사용법: ./setup-plugins.sh                       기본 설치
+#         ./setup-plugins.sh --with-agent-browser  agent-browser(브라우저 조작 CLI)도 설치
 set -uo pipefail
 
 command -v claude >/dev/null || { echo "claude CLI가 없습니다. 먼저 Claude Code를 설치하세요."; exit 1; }
@@ -26,6 +27,7 @@ plugins=(
   marketing@knowledge-work-plugins          # Anthropic 마케팅 비서 (콘텐츠·캠페인·브랜드 보이스)
   marketing-skills@marketingskills          # 카피·가격·심리·SEO 스킬 묶음
   document-skills@anthropic-agent-skills    # 말 한 줄로 엑셀·워드·PPT·PDF 파일 만들기
+  hyperframes@claude-plugins-official       # HTML로 만든 화면을 MP4 영상으로 (HeyGen, Node 22.19 이상)
 )
 
 failed=()
@@ -52,6 +54,16 @@ if command -v npx >/dev/null; then
   fi
 else
   echo "건너뜀: remotion-dev/skills (Node.js가 없음)"
+fi
+
+# agent-browser: Playwright와 역할이 겹치고 브라우저를 최대 1시간 띄워 두므로 원할 때만 설치
+if [ "${1:-}" = "--with-agent-browser" ]; then
+  if npm install -g agent-browser >/dev/null 2>&1 && agent-browser install >/dev/null 2>&1 \
+     && npx -y skills@latest add vercel-labs/agent-browser -g -a claude-code -y >/dev/null 2>&1; then
+    echo "설치: agent-browser (CLI + 스킬)"
+  else
+    echo "실패: agent-browser"; failed+=("agent-browser")
+  fi
 fi
 
 echo

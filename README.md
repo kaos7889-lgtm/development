@@ -22,7 +22,7 @@ Claude와 Claude Code를 더 잘 활용하기 위해 **학습하고, 기록하�
 ```bash
 git clone https://github.com/kaos7889-lgtm/development.git ~/claude-learning
 ~/claude-learning/install.sh      # ~/.claude/skills 에 심볼릭 링크로 설치
-~/claude-learning/setup-plugins.sh  # 추천 플러그인 12개 + Remotion 스킬 설치 (Superpowers, 마케팅, 문서, Firecrawl 등)
+~/claude-learning/setup-plugins.sh  # 추천 플러그인 13개 + Remotion 스킬 설치 (Superpowers, HyperFrames, 마케팅, 문서 등)
 ~/claude-learning/setup-low-load.sh # 작업을 하나씩 처리하도록 동시 실행 제한 (Mac 과부하 방지)
 ~/claude-learning/setup-mem-guard.sh # Claude 메모리 감시·제한 (macOS, 30초마다)
 ~/claude-learning/tools/claude-mem.sh check  # 지금 어떤 Claude 프로세스가 메모리를 쓰는지 확인

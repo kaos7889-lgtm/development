@@ -27,7 +27,7 @@ log="$HOME/Library/Logs/claude-mem-guard.log"
 stamp="$HOME/.claude/.mem-guard-last-warn"
 
 # 출력: group pid mem_mb role name
-#   group: cli-<최상위 claude pid> | desktop | vm
+#   group: cli-<최상위 claude pid> | desktop | vm | browser (Claude Code 밖에서 계속 떠 있는 자동화 브라우저: agent-browser·Playwright)
 #   role : root (claude 본체) | child (Claude가 띄운 명령·MCP·브라우저 등)
 snapshot() {
   local top_out ps_out
@@ -51,15 +51,17 @@ snapshot() {
     }
     END {
       for (i = 1; i <= n; i++) {
-        pid = order[i]; g = ""; cli = ""
+        pid = order[i]; g = ""; cli = ""; br = 0
         for (p = pid; p != "" && p > 1 && d < 64; p = parent[p]) {
           if (base(nm[p]) == "claude") cli = p
           if (nm[p] ~ /\/Claude\.app\//) g = "desktop"
+          if (nm[p] ~ /agent-browser|ms-playwright|Chrome for Testing/) br = 1
           d++
         }
         d = 0
         if (cli != "") g = "cli-" cli
         else if (g == "" && nm[pid] ~ /Virtualization\.VirtualMachine/) g = "vm"
+        else if (g == "" && br) g = "browser"
         if (g == "") continue
         role = (g ~ /^cli-/ && pid == cli) ? "root" : "child"
         printf "%s %s %d %s %s\n", g, pid, mem[pid] + 0, role, nm[pid]
@@ -93,7 +95,7 @@ check() {
   printf '%s\n' "$snap" | awk '
     { s[$1] += $3; c[$1]++ }
     END { for (g in s) {
-      label = g ~ /^cli-/ ? "Claude Code (터미널) " substr(g, 5) : (g == "desktop" ? "Claude 데스크톱 앱" : "가상 머신 (Cowork·Docker 등)")
+      label = g ~ /^cli-/ ? "Claude Code (터미널) " substr(g, 5) : (g == "desktop" ? "Claude 데스크톱 앱" : (g == "browser" ? "자동화 브라우저 (agent-browser 등)" : "가상 머신 (Cowork·Docker 등)"))
       printf "%8.1f GB  %-36s 프로세스 %d개\n", s[g] / 1024, label, c[g] } }' | sort -rn
   echo
   echo "== 메모리를 많이 쓰는 프로세스 상위 15 =="
@@ -108,11 +110,11 @@ check() {
 # Claude Code 본체와 그 자식(명령·브라우저·MCP)은 항상 대상, 데스크톱 앱·가상 머신은 KILL_DESKTOP=1 일 때만
 heaviest() {  # snapshot [이미 종료한 pid 목록]
   printf '%s\n' "$1" | awk -v kd="$KILL_DESKTOP" -v skip=" ${2:-} " '
-    ($1 ~ /^cli-/ || kd == 1) && index(skip, " " $2 " ") == 0 {
+    ($1 ~ /^cli-/ || $1 == "browser" || kd == 1) && index(skip, " " $2 " ") == 0 {
       n = $0; for (i = 1; i <= 4; i++) sub(/^[^ ]+ /, "", n)
       k = split(n, a, "/"); short = a[k]
       what = ($4 == "root") ? "Claude Code 본체 (claude --continue 로 이어서 작업)" : \
-             ($1 ~ /^cli-/ ? "Claude Code가 띄운 " short : ($1 == "vm" ? "가상 머신" : "Claude 데스크톱 앱 " short))
+             ($1 ~ /^cli-/ ? "Claude Code가 띄운 " short : ($1 == "browser" ? "자동화 브라우저 " short : ($1 == "vm" ? "가상 머신" : "Claude 데스크톱 앱 " short)))
       print $3, $2, what
     }' | sort -k1,1nr | head -1 | awk '{ m = $1; p = $2; $1 = ""; $2 = ""; sub(/^  /, ""); print p, m, $0 }'
 }
@@ -125,7 +127,7 @@ total_guard() {
     total=$(printf '%s\n' "$snap" | awk '{ s += $3 } END { print s + 0 }')
     [ "$total" -lt "$limit_mb" ] && return
     # 종료 대상이 아닌 것(데스크톱 앱·가상 머신)만으로 한도를 넘으면 터미널 작업을 꺼도 소용없으니 알림만
-    fixed=$(printf '%s\n' "$snap" | awk -v kd="$KILL_DESKTOP" '$1 !~ /^cli-/ && kd != 1 { s += $3 } END { print s + 0 }')
+    fixed=$(printf '%s\n' "$snap" | awk -v kd="$KILL_DESKTOP" '$1 !~ /^cli-/ && $1 != "browser" && kd != 1 { s += $3 } END { print s + 0 }')
     read -r pid mem what < <(heaviest "$snap" "$done")
     if [ "$fixed" -ge "$limit_mb" ] || [ -z "${pid:-}" ]; then
       notify "Claude 전체 $(gb "$total")GB (한도 ${TOTAL_LIMIT_GB}GB). 데스크톱 앱·가상 머신이 $(gb "$fixed")GB로 원인입니다. 앱을 재시작하세요"
@@ -161,6 +163,9 @@ guard() {
         else
           stop_pid "${group#cli-}" "Claude Code 본체가 $(gb "${rmem:-0}")GB 사용. 'claude --continue'로 이어서 작업하세요"
         fi
+      elif [ "$group" = browser ]; then
+        read -r bpid bmem < <(printf '%s\n' "$snap" | awk '$1 == "browser" { print $2, $3 }' | sort -k2,2nr | head -1)
+        stop_pid "$bpid" "자동화 브라우저가 $(gb "$total")GB 사용 (한도 ${LIMIT_GB}GB)"
       else
         if [ "$KILL_DESKTOP" = 1 ] && [ "$group" = desktop ]; then
           notify "Claude 데스크톱 앱이 $(gb "$total")GB 사용 → 앱 종료"
