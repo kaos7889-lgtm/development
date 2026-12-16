@@ -41,6 +41,7 @@
 | vercel | claude-plugins-official | 배포. 처음 쓸 때 로그인 |
 | design | knowledge-work-plugins | 디자인 비평·UX 문구·접근성 |
 | superpowers | claude-plugins-official | 질문 → 계획 → 테스트 → 검토 순서로 개발 (2026-12-16 추가, `notes/2026-12-16-superpowers.md`) |
+| firecrawl, marketing, marketing-skills, document-skills, Remotion 스킬 | 여러 곳 | 콘텐츠 제작용 (2026-12-16 추가, `notes/2026-12-16-content-creator-skills.md`) |
 
 - 설치 목록 확인: `claude plugin list`, 또는 Claude Code 안에서 `/plugin`
 - 하나만 끄기: `claude plugin disable <이름>@<마켓플레이스>`
