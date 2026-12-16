@@ -19,6 +19,7 @@ plugins=(
   figma@claude-plugins-official             # 피그마 시안 → 코드
   vercel@claude-plugins-official            # 사이트 배포
   design@knowledge-work-plugins             # 디자인 비평·UX 문구·접근성
+  superpowers@claude-plugins-official       # 바로 만들지 않고 질문→계획→테스트→검토 순서로 개발
 )
 
 failed=()

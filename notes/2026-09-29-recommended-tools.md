@@ -29,7 +29,7 @@
 ~/claude-learning/setup-plugins.sh
 ```
 
-아래 7개를 사용자 범위(user)로 설치합니다. 이 스크립트는 2026-09-29에 Claude Code 2.1.284에서 실행해서 7개 모두 설치되는 것을 확인했습니다.
+아래 8개를 사용자 범위(user)로 설치합니다. 이 스크립트는 2026-09-29에 Claude Code 2.1.284에서 실행해서 7개 모두 설치되는 것을 확인했습니다.
 
 | 플러그인 | 마켓플레이스 | 쓰임 |
 |---|---|---|
@@ -40,6 +40,7 @@
 | figma | claude-plugins-official | 피그마 시안 → 코드. 처음 쓸 때 로그인 |
 | vercel | claude-plugins-official | 배포. 처음 쓸 때 로그인 |
 | design | knowledge-work-plugins | 디자인 비평·UX 문구·접근성 |
+| superpowers | claude-plugins-official | 질문 → 계획 → 테스트 → 검토 순서로 개발 (2026-12-16 추가, `notes/2026-12-16-superpowers.md`) |
 
 - 설치 목록 확인: `claude plugin list`, 또는 Claude Code 안에서 `/plugin`
 - 하나만 끄기: `claude plugin disable <이름>@<마켓플레이스>`
